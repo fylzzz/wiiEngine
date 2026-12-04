@@ -76,8 +76,10 @@ raylib4gamecube/   raylib console port (submodule)
 
 **main**
 - A stable version of the engine for making games. May not always contain the most up-to-date features. Game/ contains an example of how to setup and create a project
+
 **editor**
 - A version of the engine focused on Windows editor development. Typically contains the most up-to-date engine features, but may not always work as intended
+
 **other branches**
 - Focused on development of specific games using the engine. New engine features are typically developed here as required by the games, and will be merged into main and editor at the end of the project
 
@@ -177,6 +179,8 @@ world.load("sd:/level1.scene");
 
 This engine is my personal project, aimed at improving my own skills and understanding. Others are free to use, fork, extend and create pull requests for the tools provided.
 However, pull requests will only be accepted on a case-by-case basis. Additionally, if you are creating a pull request, please conform to the existing conventions of the engine and only propose changes that are mainly additional features, rather than modifications to the engine
+
+---
 
 ## Credits
 
