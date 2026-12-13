@@ -12,15 +12,15 @@ class ComponentManager {
 public:
     template<typename T>
     void registerComponent() {
-        ComponentType id = TypeIdGenerator::get<T>();
-        assert(!mRegistered[id] && "Component registered twice.");
-        mRegistered[id] = true;
+        ComponentType id = mTypes.add<T>();
         mArrays[id] = std::make_shared<ComponentArray<T>>();
     }
 
     template<typename T>
     ComponentType getComponentType() const {
-        return TypeIdGenerator::get<T>();
+        ComponentType id = mTypes.idOf<T>();
+        assert(id != INVALID_TYPE_ID && "Component not registered.");
+        return id;
     }
 
     template<typename T>
@@ -40,22 +40,21 @@ public:
 
     template<typename T>
     ComponentArray<T>* getRawArray() {
-        ComponentType id = TypeIdGenerator::get<T>();
-        return static_cast<ComponentArray<T>*>(mArrays[id].get());
+        return static_cast<ComponentArray<T>*>(mArrays[getComponentType<T>()].get());
     }
+
+    const TypeRegistry<MAX_COMPONENTS>& types() const { return mTypes; }
 
     void entityDestroyed(Entity e);
 
 private:
     // Fixed-size arrays indexed directly by ComponentType — no map needed.
     std::array<std::shared_ptr<IComponentArray>, MAX_COMPONENTS> mArrays{};
-    std::array<bool, MAX_COMPONENTS>                             mRegistered{};
+    TypeRegistry<MAX_COMPONENTS> mTypes;
 
     template<typename T>
     std::shared_ptr<ComponentArray<T>> getArray() const {
-        ComponentType id = TypeIdGenerator::get<T>();
-        assert(mRegistered[id] && "Component not registered.");
-        return std::static_pointer_cast<ComponentArray<T>>(mArrays[id]);
+        return std::static_pointer_cast<ComponentArray<T>>(mArrays[getComponentType<T>()]);
     }
 
 };

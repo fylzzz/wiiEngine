@@ -66,6 +66,7 @@ class PhysicsRay {
 
 class PhysicsSystem : public System {
 	public:
+        ENGEN7_SYSTEM(PhysicsSystem)
 		World* world = nullptr;
 
 		void update(float dt) override;

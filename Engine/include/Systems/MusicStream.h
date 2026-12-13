@@ -14,6 +14,7 @@
 
 class MusicStream {
 	public:
+
 		bool loadTrack(const char* path, bool loop = true);
 		void playTrack(int volL, int volR);
 		void update();

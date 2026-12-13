@@ -12,24 +12,12 @@
 
 constexpr uint8_t MAX_SYSTEMS = 32;
 
-class SystemIdGenerator {
-	public:
-		template<typename T>
-		static uint8_t get() {
-			static uint8_t id = mNextId++;
-			return id;
-		}
-
-	private:
-		static inline uint8_t mNextId = 0;
-};
 
 class SystemManager {
 	public:
 		template<typename T>
 		std::shared_ptr<T> registerSystem() {
-			uint8_t id = SystemIdGenerator::get<T>();
-			assert(!mSystems[id] && "System registered twice");
+			uint8_t id = mTypes.add<T>();
 			auto system = std::make_shared<T>();
 			mSystems[id] = system;
 			return system;
@@ -37,8 +25,8 @@ class SystemManager {
 
 		template<typename T>
 		void setSignature(Signature sig) {
-			uint8_t id = SystemIdGenerator::get<T>();
-			assert(mSystems[id] && "System used before registration");
+			uint8_t id = mTypes.idOf<T>();
+			assert(id != INVALID_TYPE_ID && "System used before registration");
 			mSignatures[id] = sig;
 		}
 
@@ -48,4 +36,6 @@ class SystemManager {
 	private:
 		std::array<std::shared_ptr<System>, MAX_SYSTEMS> mSystems{};
 		std::array<Signature, MAX_SYSTEMS> mSignatures{};
+
+		TypeRegistry<MAX_SYSTEMS> mTypes;
 };

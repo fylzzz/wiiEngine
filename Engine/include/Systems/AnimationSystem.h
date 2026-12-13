@@ -7,6 +7,7 @@
 
 class AnimationSystem : public System {
 	public:
+		ENGEN7_SYSTEM(AnimationSystem)
 		World* world = nullptr;
 
 		void update(float dt) override;

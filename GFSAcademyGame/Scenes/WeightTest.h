@@ -10,6 +10,8 @@
 #include <math.h>
 #include <algorithm>
 
+#include "rlgl.h"
+
 
 class WeightTest : public Scene {
 public:
@@ -25,7 +27,12 @@ public:
 	ResourceId playerId;
 	ResourceId enemyId;
 
-	AudioId test;
+	SpriteId background = INVALID_SPRITE;
+	Texture2D backgroundTex = {};
+
+	AudioId laser;
+	AudioId ast_exp;
+	AudioId ship_exp;
 
 	std::vector<Entity> enemy;
 	enum state { MENU, PLAY, END, CALIBRATING };
@@ -85,10 +92,14 @@ public:
 	// Initialise ECS and camera for scene
 	void init() override {
 		// load scene resources/sprites
-		playerId = world.loadModel("sd:/ship.obj");
-		enemyId = world.loadModel("sd:/sphere.obj");
-		//test = world.loadAudio("test", "sd:/test.wav");
-		//SpriteId testimageId = world.loadSprite("sd:/laser.png");
+		playerId = world.loadModel("sd:/apps/StarBoard/Assets/ship.obj");
+		enemyId = world.loadModel("sd:/apps/StarBoard/Assets/sphere.obj");
+		laser = world.loadAudio("laser", "sd:/apps/StarBoard/Assets/laser.wav");
+		ast_exp = world.loadAudio("ast_exp", "sd:/apps/StarBoard/Assets/ast_exp.wav");
+		ship_exp = world.loadAudio("ship_exp", "sd:/apps/StarBoard/Assets/ship_exp.wav");
+		background = world.loadSprite("sd:/apps/StarBoard/Assets/bg.png");
+		backgroundTex = world.getSpriteTexture(background);
+		SetTextureWrap(backgroundTex, TEXTURE_WRAP_CLAMP);
 		//AnimId testAnimId = world.loadAnim("run", "sd:/scarfy.png", 6, 8);
 
 		// Setup camera
@@ -145,7 +156,7 @@ public:
 		// Create new/default entities here
 		gameState = MENU;
 
-		music.loadTrack("sd:/maintheme_final_mix2.wav");
+		music.loadTrack("sd:/apps/StarBoard/Assets/starboard.wav");
 		music.playTrack(255, 255);
 
 		// TEMP: cross-platform scene format test
@@ -287,7 +298,7 @@ public:
 				if (shotTimer > 0.0f) shotTimer -= dt;
 
 				if (input.wasPressed(BTN_B)) {
-					world.playAudio(test, 255, 255);
+					world.playAudio(laser, 255, 255);
 					const EngineTransform& pt = world.getComponent<EngineTransform>(e);
 					Vector3 origin = { pt.pos.x, pt.pos.y, pt.pos.z - world.getComponent<BoxCollider>(e).halfExtents.z };
 					Vector3 dir = { 0, 0, -1 };
@@ -301,6 +312,7 @@ public:
 					if (hitEntity) {
 						Entity hitID = *hitEntity;
 						if (hitID != e) {
+							world.playAudio(ast_exp, 255, 255);
 							world.destroyEntity(hitID);
 							enemy.erase(std::remove(enemy.begin(), enemy.end(), hitID), enemy.end());
 							score += 100;
@@ -313,7 +325,7 @@ public:
 
 				if (world.getComponent<MeshCollider>(e).isColliding) {
 					input.rumble = true;
-					world.playAudio(test, 150, 150);
+					world.playAudio(ship_exp, 255, 255);
 					takeDamage = true;
 					rumbleTimer = 0.0f;
 					lives--;
@@ -327,14 +339,6 @@ public:
 					gameState = END;
 				}
 
-				if (takeDamage) {
-					rumbleTimer += dt;
-					if (rumbleTimer >= 0.5f) {
-						takeDamage = false;
-						input.rumble = false;
-					}
-				}
-
 
 				break;
 			}
@@ -343,6 +347,14 @@ public:
 					gameState = MENU;
 				}
 				break;
+		}
+
+		if (takeDamage) {
+			rumbleTimer += dt;
+			if (rumbleTimer >= 0.5f) {
+				takeDamage = false;
+				input.rumble = false;
+			}
 		}
 
 		// update inputs, entities, camera etc. here
@@ -384,6 +396,10 @@ public:
 			}
 			break;
 		case PLAY:
+			rendersys->SetDrawMode2D();
+			rlDisableDepthTest();
+			DrawTexture(backgroundTex, 0, 0, WHITE);
+
 			rendersys->SetDrawMode3D(&camera);
 
 			rendersys->update(dt);
@@ -401,10 +417,10 @@ public:
 		case END:
 			rendersys->SetDrawMode2D();
 
-			DrawText("Game Over", 10, 10, 20, WHITE);
-			DrawText(TextFormat("Distance: %.0f", distance), 10, 30, 20, WHITE);
-			DrawText(TextFormat("Score: %.0f", score), 10, 50, 20, WHITE);
-			DrawText("Press A to return to title", 10, 90, 20, WHITE);
+			DrawTextCentered("Game Over", 220, 30, WHITE);
+			DrawTextCentered(TextFormat("Distance: %.0f", distance), 260, 20, WHITE);
+			DrawTextCentered(TextFormat("Score: %.0f", score), 280, 20, WHITE);
+			DrawTextCentered("Press A to return to title", 310, 20, WHITE);
 			break;
 		}
 

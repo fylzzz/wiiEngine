@@ -11,8 +11,10 @@
 #include "SpriteManager.h"
 #include "AnimationManager.h"
 #include "Serializer.h"
+#include "TypeId.h"
 
 struct EngineTransform {
+    ENGEN7_COMPONENT(EngineTransform)
 	Vector3 pos;
 	Vector3 rot;
 	Vector3 sca;
@@ -25,6 +27,7 @@ struct EngineTransform {
 enum class RenderShape2D {Rectangle, Circle, Triangle, Ellipse};
 
 struct PrimitiveRenderable2D {
+    ENGEN7_COMPONENT(PrimitiveRenderable2D)
     RenderShape2D shape = RenderShape2D::Rectangle;
     Color color = WHITE;
     union {
@@ -36,11 +39,13 @@ struct PrimitiveRenderable2D {
 };
 
 struct Renderable2D {
+    ENGEN7_COMPONENT(Renderable2D)
     SpriteId spriteId;
     Color color;
 };
 
 struct Animator2D {
+    ENGEN7_COMPONENT(Animator2D)
     std::string currentAnim;
     std::map<std::string, AnimId> animClips;
     int currentFrame = 0;
@@ -52,6 +57,7 @@ struct Animator2D {
 enum class RenderShape {Cube, Sphere, Cylinder, Capsule, Plane, Model, ModelWires};
 
 struct Renderable {
+    ENGEN7_COMPONENT(Renderable)
     RenderShape shape = RenderShape::Cube;
     Color color = WHITE;
     union {
@@ -68,6 +74,14 @@ struct Renderable {
     }
 };
 
+struct SkyDome {
+    ENGEN7_COMPONENT(SkyDome)
+    Mesh domeMesh = GenMeshSphere(1.0f, 32, 32);
+    Model skyDome = LoadModelFromMesh(domeMesh);
+    SpriteId domeSprite;
+    Color color = WHITE;
+};
+
 // ---------------------
 // Physics Components
 // ---------------------
@@ -75,18 +89,21 @@ struct Renderable {
 enum RbType { Dynamic, Kinematic, Static };
 
 struct RigidBody2D {
+    ENGEN7_COMPONENT(RigidBody2D)
     RbType type;
     float mass;
     Vector2 velocity;
 };
 
 struct Collider2D {
+    ENGEN7_COMPONENT(Collider2D)
     Entity entityId;
     Rectangle bounds;
     Vector2 offset;
 };
 
 struct BoxCollider {
+    ENGEN7_COMPONENT(BoxCollider)
     Entity entityId;
     BoundingBox bounds;
     Vector3 halfExtents;
@@ -108,6 +125,7 @@ struct BoxCollider {
 };
 
 struct MeshCollider {
+    ENGEN7_COMPONENT(MeshCollider)
     Entity entityId;
     bool isColliding = false;
     std::vector<Vector3> localVertices;

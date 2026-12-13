@@ -17,7 +17,8 @@ build/main.o: src/main.cpp ../thirdparty/raylib-desktop/src/raylib.h \
  ../Engine/include/Systems/RenderSystem.h \
  ../Engine/include/Systems/PhysicsSystem.h \
  ../Engine/include/Systems/AnimationSystem.h \
- ../Engine/include/Systems/MusicStream.h
+ ../Engine/include/Systems/MusicStream.h \
+ ../thirdparty/raylib-desktop/src/rlgl.h
 ../thirdparty/raylib-desktop/src/raylib.h:
 ../thirdparty/imgui/imgui.h:
 ../thirdparty/imgui/imconfig.h:
@@ -46,3 +47,4 @@ build/main.o: src/main.cpp ../thirdparty/raylib-desktop/src/raylib.h \
 ../Engine/include/Systems/PhysicsSystem.h:
 ../Engine/include/Systems/AnimationSystem.h:
 ../Engine/include/Systems/MusicStream.h:
+../thirdparty/raylib-desktop/src/rlgl.h:

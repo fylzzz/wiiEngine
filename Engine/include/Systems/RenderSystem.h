@@ -7,6 +7,7 @@
 
 class RenderSystem : public System {
 public:
+    ENGEN7_SYSTEM(RenderSystem)
     World* world = nullptr;
     Camera3D* camera = nullptr;
     void update(float dt) override;

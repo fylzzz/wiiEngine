@@ -87,7 +87,8 @@ main.o: C:/Users/iChoc/Desktop/wiiEngine/Engine/src/main.cpp \
  C:/Users/iChoc/Desktop/wiiEngine/GFSAcademyGame/Scenes/WeightTest.h \
  C:/Users/iChoc/Desktop/wiiEngine/Engine/include/Systems/AnimationSystem.h \
  C:/Users/iChoc/Desktop/wiiEngine/Engine/include/Systems/MusicStream.h \
- C:/Users/iChoc/Desktop/wiiEngine/Engine/include/dr_wav.h
+ C:/Users/iChoc/Desktop/wiiEngine/Engine/include/dr_wav.h \
+ C:/devkitPro/libogc2/wii/include/rlgl.h
 C:/devkitPro/libogc2/wii/include/raylib.h:
 C:/devkitPro/libogc2/wii/include/gccore.h:
 C:/devkitPro/libogc2/wii/include/ogc/dsp.h:
@@ -177,3 +178,4 @@ C:/Users/iChoc/Desktop/wiiEngine/GFSAcademyGame/Scenes/WeightTest.h:
 C:/Users/iChoc/Desktop/wiiEngine/Engine/include/Systems/AnimationSystem.h:
 C:/Users/iChoc/Desktop/wiiEngine/Engine/include/Systems/MusicStream.h:
 C:/Users/iChoc/Desktop/wiiEngine/Engine/include/dr_wav.h:
+C:/devkitPro/libogc2/wii/include/rlgl.h:

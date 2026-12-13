@@ -21,14 +21,20 @@ Image& SpriteManager::getSprite(SpriteId id) {
 }
 
 Texture2D& SpriteManager::getTexture(SpriteId id) {
-	mTextures[id] = LoadTextureFromImage(mSprites[id]);
+	if (mTextures[id].id == 0) {
+		mTextures[id] = LoadTextureFromImage(mSprites[id]);
+	}
 	return mTextures[id];
 }
 
 void SpriteManager::unloadAll() {
 	for (SpriteId i = 0; i < mSize; ++i) {
-		UnloadTexture(mTextures[i]);
+		if (mTextures[i].id != 0) {
+			UnloadTexture(mTextures[i]);
+			mTextures[i] = {};
+		}
 		UnloadImage(mSprites[i]);
+		mSprites[i] = {};
 		mPaths[i].clear();
 	}
 	mSize = 0;
