@@ -4,6 +4,7 @@
 			"name": "MinGW (Editor)",
 			"includePath": [
 				"${projectRoot}\\src",
+				"${projectRoot}\\host",
 				"${projectRoot}\\..\\Engine\\include",
 				"${projectRoot}\\..\\Engine\\include\\ECS",
 				"${projectRoot}\\..\\Engine\\include\\Systems",

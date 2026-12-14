@@ -1,6 +1,6 @@
-build/main.o: src/main.cpp ../thirdparty/raylib-desktop/src/raylib.h \
- ../thirdparty/imgui/imgui.h ../thirdparty/imgui/imconfig.h \
- ../thirdparty/rlImgui/rlImGui.h \
+build/EditorModule.o: src/EditorModule.cpp src/ModuleAPI.h \
+ ../thirdparty/raylib-desktop/src/raylib.h ../thirdparty/imgui/imgui.h \
+ ../thirdparty/imgui/imconfig.h ../thirdparty/rlImgui/rlImGui.h \
  ../thirdparty/rlImgui/extras/IconsFontAwesome6.h \
  ../Engine/include/ECS/SceneManager.h ../Engine/include/ECS/Scene.h \
  ../Engine/include/ECS/World.h ../Engine/include/ECS/EntityManager.h \
@@ -19,6 +19,7 @@ build/main.o: src/main.cpp ../thirdparty/raylib-desktop/src/raylib.h \
  ../Engine/include/Systems/AnimationSystem.h \
  ../Engine/include/Systems/MusicStream.h \
  ../thirdparty/raylib-desktop/src/rlgl.h
+src/ModuleAPI.h:
 ../thirdparty/raylib-desktop/src/raylib.h:
 ../thirdparty/imgui/imgui.h:
 ../thirdparty/imgui/imconfig.h:
