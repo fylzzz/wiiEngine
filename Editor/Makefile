@@ -30,10 +30,15 @@ vpath %.c   $(ENGINE_SRC_DIRS)
 CPPFLAGS := $(addprefix -I,$(INC_DIRS)) -DENGEN7_DESKTOP -MMD -MP
 CFLAGS   := -g -O0 -Wall
 CXXFLAGS := $(CFLAGS) -std=c++20 -fno-rtti -fno-exceptions
-LDLIBS   := -static -L$(RAYLIB_DIR) -lraylib -lopengl32 -lgdi32 -lwinmm -limm32
+LDLIBS   := -L$(RAYLIB_DIR) -lraylibdll -lopengl32 -lgdi32 -lwinmm -limm32
 
-$(TARGET): $(EDITOR_OBJS) $(ENGINE_OBJS) $(THIRD_OBJS)
+RUNTIME_DLLS := $(RAYLIB_DIR)/raylib.dll /ucrt64/bin/libstdc++-6.dll /ucrt64/bin/libgcc_s_seh-1.dll /ucrt64/bin/libwinpthread-1.dll
+
+$(TARGET): $(EDITOR_OBJS) $(ENGINE_OBJS) $(THIRD_OBJS) | dlls
 	$(CXX) $^ -o $@ $(LDLIBS)
+
+dlls:
+	cp -u $(RUNTIME_DLLS) .
 
 engine: $(ENGINE_OBJS)
 
@@ -49,5 +54,5 @@ $(BUILD):
 clean:
 	rm -rf $(BUILD) $(TARGET)
 
-.PHONY: engine clean
+.PHONY: engine clean dlls
 -include $(wildcard $(BUILD)/*.d)
