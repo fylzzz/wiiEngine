@@ -89,7 +89,7 @@ int World::playAudio(AudioId id, int volL, int volR) {
 bool World::save(const char* path) {
     Writer w;
     w.u32(SCENE_MAGIC);
-    w.u32(SCENE_VER);
+    w.u16(SCENE_VER);
 
 
     // fill asset table

@@ -380,8 +380,8 @@ public:
 			DrawTextCentered("StarBoard", 220, 60, WHITE);
 			DrawTextCentered("Press A to Start", 300, 20, WHITE);
 
-			//DrawText(TextFormat("scene test  load:%d  save:%d", sceneTestLoaded, sceneTestSaved),
-			//	10, 40, 20, YELLOW);
+			DrawText(TextFormat("scene test  load:%d  save:%d", sceneTestLoaded, sceneTestSaved),
+				10, 40, 20, YELLOW);
 			break;
 		case CALIBRATING:
 			rendersys->SetDrawMode2D();
