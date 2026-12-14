@@ -11,7 +11,7 @@
 #endif
 
 
-constexpr uint32_t ENGEN7_MODULE_API_VERSION = 1;
+constexpr uint32_t ENGEN7_MODULE_API_VERSION = 2;
 
 struct ImGuiContext;
 
@@ -28,6 +28,8 @@ struct ModuleAPI {
 	void (*update)(void* state, float dt);
 	void (*drawUI)(void* state);
 	void (*shutdown)(void* state);
+	void (*saveState)(void* state, const uint8_t** data, size_t* size);
+	void (*loadState)(void* state, const uint8_t* data, size_t size);
 };
 
 using GetModuleAPIFn = const ModuleAPI* (*)();

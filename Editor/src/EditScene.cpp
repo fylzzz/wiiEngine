@@ -99,6 +99,38 @@ void EditScene::pollHotReload(float dt) {
 
 void EditScene::render() {
 	mRender->SetDrawMode3D(&camera);
-	DrawGrid(20, 1.0f);
+	DrawGrid(30, 1.0f);
 	mRender->update(0.0f);
+}
+
+void EditScene::writeState(Writer& w) {
+	w.str(mPath);
+	w.vec3(camera.position);
+	w.vec3(camera.target);
+	w.vec3(camera.up);
+	w.f32(camera.fovy);
+	mWorld->writeTo(w);
+}
+
+bool EditScene::readState(Reader& r) {
+	std::string path = r.str();
+	Vector3 pos = r.vec3();
+	Vector3 target = r.vec3();
+	Vector3 up = r.vec3();
+	float fovy = r.f32();
+	if (!r.ok()) return false;
+
+	camera.position = pos;
+	camera.target = target;
+	camera.up = up;
+	camera.fovy = fovy;
+
+	reset();
+	bool ok = mWorld->readFrom(r);
+	if (!ok) reset();
+
+	mPath = path;
+	mModTime = currentModTime();
+	mStatus = ok ? "Module reloaded" : "Module reloaded - scene couldn't be restored";
+	return ok;
 }

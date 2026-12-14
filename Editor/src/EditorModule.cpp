@@ -5,12 +5,15 @@
 #include "imgui.h"
 #include "rlImGui.h"
 
+#include "World.h"
+#include "System.h"
 #include "SceneManager.h"
 #include "Input.h"
 #include "WeightTest.h"
 
 #include <cstring>
 #include <string>
+#include <vector>
 
 static constexpr int GAME_W = 640, GAME_H = 480;
 
@@ -23,6 +26,7 @@ struct EditorState {
 	std::string roundTripStatus;
 	EditScene edit;
 	char saveAsName[64] = "untitled";
+	std::vector<uint8_t> snapshot;
 };
 
 // ---------------------------------------------------------------
@@ -168,6 +172,23 @@ static void ModuleDrawUI(void* p)
 	UnloadDirectoryFiles(files);
 	ImGui::End();
 
+	// HEIRARCHY
+	ImGui::Begin("Entities");
+	World* world = s->playing ? &s->scenes.current()->world : s->edit.world();
+	if (world) {
+		if (ImGui::Button("Create New Entity")) {
+			if (!s->playing) {
+				Entity e = world->createEntity();
+				world->addComponent<EngineTransform>(e, EngineTransform(Vector3{ 640 / 2, 480 / 2,0 }, Vector3{ 0,0,0 }, Vector3{ 1,1,1 }));
+				TraceLog(LOG_INFO, "created %u", e);
+			}
+		}
+		world->forEachEntity([&](Entity e) {
+			ImGui::Text("Entity %u", e);
+			});
+	}
+	ImGui::End();
+
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
 	ImGui::Begin("Viewport");
 	s->viewportFocused = ImGui::IsWindowFocused();
@@ -185,6 +206,35 @@ static void ModuleShutdown(void* p)
 	delete s;
 }
 
+
+static constexpr uint16_t EDITOR_STATE_VER = 1;
+
+static void ModuleSaveState(void* p, const uint8_t** data, size_t* size) {
+	auto* s = static_cast<EditorState*>(p);
+
+	if (s->playing) {
+		s->scenes.stop();
+		s->playing = false;
+	}
+
+	Writer w;
+	w.u16(EDITOR_STATE_VER);
+	s->edit.writeState(w);
+	s->snapshot = w.data();
+
+	*data = s->snapshot.data();
+	*size = s->snapshot.size();
+}
+
+static void ModuleLoadState(void* p, const uint8_t* data, size_t size) {
+	auto* s = static_cast<EditorState*>(p);
+
+	Reader r(std::vector<uint8_t>(data, data + size));
+	if (r.u16() != EDITOR_STATE_VER) return;
+	s->edit.readState(r);
+}
+
+
 // ---------------------------------------------------------------
 //  The only export
 // ---------------------------------------------------------------
@@ -194,6 +244,8 @@ static const ModuleAPI kModuleAPI = {
 	ModuleUpdate,
 	ModuleDrawUI,
 	ModuleShutdown,
+	ModuleSaveState,
+	ModuleLoadState,
 };
 
 ENGEN7_MODULE_EXPORT const ModuleAPI* EnGen7_GetModuleAPI()

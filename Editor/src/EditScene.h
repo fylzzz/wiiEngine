@@ -24,6 +24,9 @@ class EditScene {
 
 		Camera3D camera{};
 
+		void writeState(Writer& w);
+		bool readState(Reader& r);
+
 	private:
 		void reset();
 		void release();

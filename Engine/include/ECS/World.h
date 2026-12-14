@@ -28,6 +28,7 @@ class World {
 		Entity createEntity();
 		void destroyEntity(Entity e);
 		void destroyAllEntities();
+		template<typename T> void forEachEntity(T&& fn);
 
 		// Component API calls
 		template<typename T> void registerComponent();
@@ -82,6 +83,13 @@ class World {
 		std::array<ComponentSerializer, MAX_COMPONENTS> mSerializers{};
 };
 
+
+template<typename T>
+void World::forEachEntity(T&& fn) {
+	for (Entity e = 0; e < MAX_ENTITIES; ++e)
+		if (mEntityManager->getSignature(e).any())
+			fn(e);
+}
 
 template<typename T>
 void World::registerComponent() {
