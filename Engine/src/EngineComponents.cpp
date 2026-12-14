@@ -10,7 +10,6 @@ static void reg(World& w) {
 
 void RegisterEngineComponents(World& w)
 {
-	// APPEND ONLY. Reordering changes every saved scene's meaning.
 	reg<EngineTransform>(w);
 	reg<Renderable>(w);
 	reg<Renderable2D>(w);

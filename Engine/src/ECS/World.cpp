@@ -87,20 +87,21 @@ int World::playAudio(AudioId id, int volL, int volR) {
 }
 
 bool World::save(const char* path) {
-    Writer w(ResolvePath(path).c_str());
-    if (!w.ok()) return false;
-
+    Writer w;
     w.u32(SCENE_MAGIC);
-    w.u16(SCENE_VER);
+    w.u32(SCENE_VER);
 
-    // ---- asset table ----
+
+    // fill asset table
     w.u16(mResourceManager->count());
-    for (uint16_t i = 0; i < mResourceManager->count(); ++i)
+    for (uint16_t i = 0; i < mResourceManager->count(); ++i) {
         w.str(mResourceManager->path(i));
+    }
 
     w.u16(mSpriteManager->count());
-    for (uint16_t i = 0; i < mSpriteManager->count(); ++i)
+    for (uint16_t i = 0; i < mSpriteManager->count(); ++i) {
         w.str(mSpriteManager->path(i));
+    }
 
     w.u16(mAnimationManager->count());
     for (uint16_t i = 0; i < mAnimationManager->count(); ++i) {
@@ -111,15 +112,32 @@ bool World::save(const char* path) {
         w.u16(uint16_t(a.fps));
     }
 
-    // Only serialize components that are registered with the serializer
-    Signature savable;
-    for (uint8_t i = 0; i < MAX_COMPONENTS; ++i) {
-        if (mSerializers[i].serialize) savable.set(i);
+
+    // fill component table
+    const auto& types = mComponentManager->types();
+    std::array<uint8_t, MAX_COMPONENTS> tableIndex;
+    tableIndex.fill(INVALID_TYPE_ID);
+    uint8_t tableCount = 0;
+    for (ComponentType t = 0; t < types.count(); ++t) {
+        if (mSerializers[t].serialize) {
+            tableIndex[t] = tableCount++;
+        }
+    }
+    w.u8(tableCount);
+
+    for (ComponentType t = 0; t < types.count(); ++t) {
+        if (tableIndex[t] != INVALID_TYPE_ID) {
+            w.str(types.name(t));
+        }
     }
 
+
+    // fill world entity list
     uint32_t count = 0;
     for (Entity e = 0; e < MAX_ENTITIES; ++e) {
-        if (mEntityManager->getSignature(e).any()) ++count;
+        if (mEntityManager->getSignature(e).any()) {
+            ++count;
+        }
     }
     w.u32(count);
 
@@ -127,28 +145,38 @@ bool World::save(const char* path) {
         Signature sig = mEntityManager->getSignature(e);
         if (sig.none()) continue;
 
-        Signature out = sig & savable;
-        w.u32(e);
-        w.u32(uint32_t(out.to_ulong()));
-
-        for (uint8_t i = 0; i < MAX_COMPONENTS; ++i) {
-            if (out.test(i)) {
-                mSerializers[i].serialize(w, mSerializers[i].arrayPtr, e);
+        uint8_t n = 0;
+        for (ComponentType t = 0; t < types.count(); ++t) {
+            if (sig.test(t) && tableIndex[t] != INVALID_TYPE_ID) {
+                ++n;
             }
+        }
+        w.u32(e);
+        w.u8(n);
+
+        for (ComponentType t = 0; t < types.count(); ++t) {
+            if (!sig.test(t) || tableIndex[t] == INVALID_TYPE_ID) continue;
+
+            w.u8(tableIndex[t]);
+            size_t sizeAt = w.reserveU32();
+            size_t start = w.position();
+            mSerializers[t].serialize(w, mSerializers[t].arrayPtr, e);
+            w.patchU32(sizeAt, uint32_t(w.position() - start));
         }
     }
 
-    return w.ok();
+    return w.saveToFile(ResolvePath(path).c_str());
 }
 
 bool World::load(const char* path) {
-    Reader r(ResolvePath(path).c_str());
-    if (!r.ok()) return false;
+    Reader r;
+    if (!r.loadFile(ResolvePath(path).c_str())) return false;
 
-    if (r.u32() != SCENE_MAGIC)   return false;
+    if (r.u32() != SCENE_MAGIC) return false;
     if (r.u16() != SCENE_VER) return false;
 
-    // ---- asset table: load each, record its new ID ----
+
+    // load asset table
     AssetMap map;
 
     uint16_t n = r.u16();
@@ -169,32 +197,66 @@ bool World::load(const char* path) {
         std::string p = r.str();
         int frames = r.u16();
         int fps = r.u16();
-        map.anims.push_back(loadAnim(name, p.c_str(), frames, fps));
+        map.anims.push_back(loadAnim(name.c_str(), p.c_str(), frames, fps));
+    }
+
+    if (!r.ok()) return false;
+    r.map = &map;
+
+
+    // load component table
+    const auto& types = mComponentManager->types();
+    uint8_t tableCount = r.u8();
+    std::array<ComponentType, 256> fileToLocal;
+    fileToLocal.fill(INVALID_TYPE_ID);
+
+    for (uint8_t i = 0; i < tableCount && r.ok(); ++i) {
+        std::string name = r.str(64);
+        ComponentType t = types.find(HashTypeName(name.c_str()));
+        if (t != INVALID_TYPE_ID && !mSerializers[i].deserialize) {
+            t = INVALID_TYPE_ID;
+        }
+        if (t == INVALID_TYPE_ID) {
+            TraceLog(LOG_WARNING, "Scene %s: unknown component '%s': skipping its data", path, name.c_str());
+        }
+        fileToLocal[i] = t;
     }
     if (!r.ok()) return false;
 
-    r.map = &map;
 
+    // load world entites
     uint32_t count = r.u32();
     if (!r.ok() || count > MAX_ENTITIES) return false;
 
     for (uint32_t i = 0; i < count; ++i) {
         Entity e = r.u32();
-        Signature sig(r.u32());
+        uint8_t compCount = r.u8();
         if (!r.ok() || e >= MAX_ENTITIES) return false;
 
-        mEntityManager->restoreEntity(e, sig);
+        Signature sig;
+        for (uint8_t c = 0; c < compCount; ++c) {
+            uint8_t idx = r.u8();
+            uint32_t size = r.u32();
+            if (!r.ok() || idx >= tableCount) return false;
 
-        for (uint8_t j = 0; j < MAX_COMPONENTS; ++j) {
-            if (!sig.test(j)) continue;
-            if (!mSerializers[j].deserialize) return false;   // component not registered
-            mSerializers[j].deserialize(r, mSerializers[j].arrayPtr, e);
+            size_t start = r.position();
+            ComponentType t = fileToLocal[idx];
+
+            if (t != INVALID_TYPE_ID) {
+                mSerializers[t].deserialize(r, mSerializers[t].arrayPtr, e);
+                if (r.position() != start + size) {
+                    TraceLog(LOG_WARNING, "Scene %s: '%s' on entity %u read %u bytes, files has %u", path, types.name(t).c_str(), unsigned(e), unsigned(r.position() - start), unsigned(size));
+                }
+                sig.set(t);
+            }
+            r.seek(start + size);
+            if (!r.ok()) return false;
         }
-        if (!r.ok()) return false;
 
+        mEntityManager->restoreEntity(e, sig);
         mSystemManager->entitySignatureChanged(e, sig);
         ApplyComponentMethods(*this, e, sig);
-    }
+     }
 
     mEntityManager->rebuildAvailableQueue();
     return r.ok();
