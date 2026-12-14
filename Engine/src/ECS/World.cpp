@@ -86,8 +86,7 @@ int World::playAudio(AudioId id, int volL, int volR) {
     return mAudioManager->playAudio(id, volL, volR);
 }
 
-bool World::save(const char* path) {
-    Writer w;
+void World::writeTo(Writer& w) {
     w.u32(SCENE_MAGIC);
     w.u16(SCENE_VER);
 
@@ -164,13 +163,9 @@ bool World::save(const char* path) {
             w.patchU32(sizeAt, uint32_t(w.position() - start));
         }
     }
-
-    return w.saveToFile(ResolvePath(path).c_str());
 }
 
-bool World::load(const char* path) {
-    Reader r;
-    if (!r.loadFile(ResolvePath(path).c_str())) return false;
+bool World::readFrom(Reader& r) {
 
     if (r.u32() != SCENE_MAGIC) return false;
     if (r.u16() != SCENE_VER) return false;
@@ -217,7 +212,7 @@ bool World::load(const char* path) {
             t = INVALID_TYPE_ID;
         }
         if (t == INVALID_TYPE_ID) {
-            TraceLog(LOG_WARNING, "Scene %s: unknown component '%s': skipping its data", path, name.c_str());
+            TraceLog(LOG_WARNING, "Scene: unknown component '%s': skipping its data", name.c_str());
         }
         fileToLocal[i] = t;
     }
@@ -245,7 +240,7 @@ bool World::load(const char* path) {
             if (t != INVALID_TYPE_ID) {
                 mSerializers[t].deserialize(r, mSerializers[t].arrayPtr, e);
                 if (r.position() != start + size) {
-                    TraceLog(LOG_WARNING, "Scene %s: '%s' on entity %u read %u bytes, files has %u", path, types.name(t).c_str(), unsigned(e), unsigned(r.position() - start), unsigned(size));
+                    TraceLog(LOG_WARNING, "Scene: entity %u read %u bytes, files has %u", types.name(t).c_str(), unsigned(e), unsigned(r.position() - start), unsigned(size));
                 }
                 sig.set(t);
             }
@@ -260,4 +255,16 @@ bool World::load(const char* path) {
 
     mEntityManager->rebuildAvailableQueue();
     return r.ok();
+}
+
+bool World::save(const char* path) {
+    Writer w;
+    writeTo(w);
+    return w.saveToFile(ResolvePath(path).c_str());
+}
+
+bool World::load(const char* path) {
+    Reader r;
+    if (!r.loadFile(ResolvePath(path).c_str())) return false;
+    return readFrom(r);
 }

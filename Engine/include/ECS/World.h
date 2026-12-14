@@ -67,6 +67,9 @@ class World {
 		bool save(const char* path);
 		bool load(const char* path);
 
+		void writeTo(Writer& w);
+		bool readFrom(Reader& r);
+
 	private:
 		std::unique_ptr<EntityManager> mEntityManager;
 		std::unique_ptr<ComponentManager> mComponentManager;

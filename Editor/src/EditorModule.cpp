@@ -1,4 +1,5 @@
 #include "ModuleAPI.h"
+#include "EditScene.h"
 
 #include "raylib.h"
 #include "imgui.h"
@@ -20,6 +21,8 @@ struct EditorState {
 	bool playing = false;
 	bool viewportFocused = false;
 	std::string roundTripStatus;
+	EditScene edit;
+	char saveAsName[64] = "untitled";
 };
 
 // ---------------------------------------------------------------
@@ -46,11 +49,27 @@ static std::string RunRoundTripTest(World& src)
 	bool resaved = loaded && check.save("sd:/test_b.scene");
 	bool same = resaved && FilesEqual("assets/test_a.scene", "assets/test_b.scene");
 
+	Writer wa;
+	src.writeTo(wa);
+
+	World memCheck;
+	memCheck.init();
+	Reader ra(wa.data());
+	bool memLoaded = memCheck.readFrom(ra);
+
+	Writer wb;
+	if (memLoaded) memCheck.writeTo(wb);
+	bool memSame = memLoaded && wa.data() == wb.data();
+
+	memCheck.unloadAllResources();
+	memCheck.unloadAllSprites();
+	memCheck.unloadAllAnims();
+
 	check.unloadAllResources();
 	check.unloadAllSprites();
 	check.unloadAllAnims();
 
-	return TextFormat("save:%d  load:%d  resave:%d  identical:%d", saved, loaded, resaved, same);
+	return TextFormat("save:%d  load:%d  resave:%d  identical:%d  mem:%d", saved, loaded, resaved, same, memSame);
 }
 
 // ---------------------------------------------------------------
@@ -64,6 +83,7 @@ static void* ModuleInit(const HostServices* host)
 
 	auto* s = new EditorState();
 	s->viewport = LoadRenderTexture(GAME_W, GAME_H);
+	s->edit.newScene();
 	return s;
 }
 
@@ -78,11 +98,16 @@ static void ModuleUpdate(void* p, float dt)
 		s->scenes.update(dt, s->input);
 		ApplyInputOutput(s->input);
 	}
+	else {
+		s->edit.pollHotReload(dt);
+		if (s->viewportFocused && IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
+			UpdateCamera(&s->edit.camera, CAMERA_FREE);   // hold RMB: mouse look + WASD
+	}
 
 	BeginTextureMode(s->viewport);
 	ClearBackground(BLACK);
 	if (s->playing) s->scenes.render(dt);
-	else DrawText("Stopped", 10, 10, 20, GRAY);
+	else s->edit.render();
 	EndTextureMode();
 }
 
@@ -92,6 +117,7 @@ static void ModuleDrawUI(void* p)
 
 	ImGui::DockSpaceOverViewport();
 
+	// TOOLBAR
 	ImGui::Begin("Toolbar");
 	if (!s->playing) {
 		if (ImGui::Button("Play")) {
@@ -116,6 +142,32 @@ static void ModuleDrawUI(void* p)
 		ImGui::TextUnformatted(s->roundTripStatus.c_str());
 	ImGui::End();
 
+	// SCENES
+	ImGui::Begin("Scene");
+	if (ImGui::Button("New")) s->edit.newScene();
+	ImGui::SameLine();
+	if (ImGui::Button("Save")) s->edit.save();
+
+	ImGui::InputText("##saveas", s->saveAsName, sizeof(s->saveAsName));
+	ImGui::SameLine();
+	if (ImGui::Button("Save As"))
+		s->edit.saveAs(std::string("sd:/") + s->saveAsName + ".scene");
+
+	ImGui::Separator();
+	ImGui::Text("Current: %s", s->edit.path().empty() ? "(unsaved)" : s->edit.path().c_str());
+	ImGui::TextUnformatted(s->edit.status().c_str());
+
+	ImGui::Separator();
+	ImGui::TextUnformatted("Scenes in assets/");
+	FilePathList files = LoadDirectoryFilesEx("assets", ".scene", false);
+	for (unsigned i = 0; i < files.count; ++i) {
+		std::string gamePath = std::string("sd:/") + GetFileName(files.paths[i]);
+		if (ImGui::Selectable(gamePath.c_str(), gamePath == s->edit.path()))
+			s->edit.open(gamePath);
+	}
+	UnloadDirectoryFiles(files);
+	ImGui::End();
+
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
 	ImGui::Begin("Viewport");
 	s->viewportFocused = ImGui::IsWindowFocused();
@@ -128,6 +180,7 @@ static void ModuleShutdown(void* p)
 {
 	auto* s = static_cast<EditorState*>(p);
 	if (s->playing) s->scenes.stop();
+	s->edit.shutdown();
 	UnloadRenderTexture(s->viewport);
 	delete s;
 }
