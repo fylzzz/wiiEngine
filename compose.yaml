@@ -1,0 +1,12 @@
+services:
+  dev:
+    build: ./docker
+    image: engen7-dev
+    volumes:
+      - .:/workspace
+    working_dir: /workspace
+    environment:
+      # e.g. WIILOAD=tcp:192.168.1.50  (set it in your shell or a .env file next to this one)
+      - WIILOAD
+    stdin_open: true
+    tty: true
