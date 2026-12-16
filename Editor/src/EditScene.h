@@ -23,6 +23,8 @@ class EditScene {
 		const std::string& status() const { return mStatus; };
 
 		Camera3D camera{};
+		Entity currentSelection = MAX_ENTITIES;
+		Color selectionOriginalColor{};
 
 		void writeState(Writer& w);
 		bool readState(Reader& r);

@@ -9,6 +9,7 @@
 #include "AudioManager.h"
 #include "Serializer.h"
 #include "Types.h"
+#include "Reflection.h"
 
 #include <memory>
 
@@ -18,6 +19,7 @@ struct ComponentSerializer {
 	void  (*deserialize)(Reader& r, void* arrayPtr, Entity e) = nullptr;
 	bool  (*has)        (void* arrayPtr, Entity e) = nullptr;
 	void* arrayPtr = nullptr;
+	void (*reflect)(void* arrayPtr, Entity e, FieldVisitor& v) = nullptr;
 };
 
 class World {
@@ -37,6 +39,8 @@ class World {
 		template<typename T> T& getComponent(Entity e);
 		template<typename T> ComponentType getComponentType() const;
 		template<typename T> bool hasComponent(Entity e);
+		template<typename T> void forEachComponent(Entity e, T&& fn);
+		bool reflectComponent(ComponentType id, Entity e, FieldVisitor& v);
 
 		// System API calls
 		template<typename T> std::shared_ptr<T> registerSystem();
@@ -134,6 +138,17 @@ bool World::hasComponent(Entity e) {
 }
 
 template<typename T>
+void World::forEachComponent(Entity e,  T&& fn) {
+	Signature sig = mEntityManager->getSignature(e);
+	const auto& types = mComponentManager->types();
+	for (ComponentType id = 0; id < types.count(); ++id) {
+		if (sig.test(id)) {
+			fn(id, types.name(id));
+		}
+	}
+}
+
+template<typename T>
 std::shared_ptr<T> World::registerSystem() {
 	return mSystemManager->registerSystem<T>();
 }
@@ -165,4 +180,12 @@ void World::registerComponentSerializer() {
 			comp.entityId = e;              // owner isn't stored in the file
 		static_cast<ComponentArray<T>*>(ptr)->insertComponent(e, comp);
 		};
+
+	if constexpr (Reflectable<T>) {
+		mSerializers[id].reflect = [](void* ptr, Entity e, FieldVisitor& v) {
+			T& comp = static_cast<ComponentArray<T>*>(ptr)->getComponent(e);
+			FieldVisitorAdapter a{ v };
+			::reflect(a, comp);
+		};
+	}
 }

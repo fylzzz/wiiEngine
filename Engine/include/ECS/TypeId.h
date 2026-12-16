@@ -24,7 +24,7 @@ constexpr TypeKey HashTypeName(const char* s) {
 
 
 #define ENGEN7_TYPE(Name) static constexpr const char* TypeName = #Name; static constexpr TypeKey TypeHash = HashTypeName(#Name);
-#define ENGEN7_COMPONENT(Name) ENGEN7_TYPE(Name)
+#define ENGEN7_COMPONENT(Name) ENGEN7_TYPE(Name) ENGEN7_REFLECT_BEGIN
 #define ENGEN7_SYSTEM(Name) ENGEN7_TYPE(Name)
 
 

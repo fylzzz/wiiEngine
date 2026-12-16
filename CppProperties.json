@@ -1,0 +1,40 @@
+{
+  "configurations": [
+    {
+      "name": "Editor",
+      "inheritEnvironments": [ "msvc_x64" ],
+      "includePath": [
+        "${env.INCLUDE}",
+        "${workspaceRoot}\\Editor\\src",
+        "${workspaceRoot}\\Editor\\host",
+        "${workspaceRoot}\\Engine",
+        "${workspaceRoot}\\Engine\\include",
+        "${workspaceRoot}\\Engine\\include\\ECS",
+        "${workspaceRoot}\\Engine\\include\\Systems",
+        "${workspaceRoot}\\GFSAcademyGame\\Scenes",
+        "${workspaceRoot}\\thirdparty\\raylib-desktop\\src",
+        "${workspaceRoot}\\thirdparty\\imgui",
+        "${workspaceRoot}\\thirdparty\\rlImgui"
+      ],
+      "defines": [ "ENGEN7_DESKTOP" ],
+      "compilerSwitches": "/std:c++20",
+      "intelliSenseMode": "windows-msvc-x64"
+    },
+    {
+      "name": "Wii",
+      "inheritEnvironments": [ "msvc_x64" ],
+      "includePath": [
+        "${env.INCLUDE}",
+        "${workspaceRoot}\\Engine\\include",
+        "${workspaceRoot}\\Engine\\include\\ECS",
+        "${workspaceRoot}\\Engine\\include\\Systems",
+        "${workspaceRoot}\\Game\\Scenes",
+        "${workspaceRoot}\\GFSAcademyGame\\Scenes",
+        "C:\\devkitPro\\libogc2\\wii\\include"
+      ],
+      "defines": [ "GEKKO", "HW_RVL", "__wii__", "__powerpc__" ],
+      "compilerSwitches": "/std:c++20",
+      "intelliSenseMode": "windows-msvc-x64"
+    }
+  ]
+}

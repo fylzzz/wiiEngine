@@ -1,24 +1,13 @@
 #include "EngineComponents.h"
 #include "Components.h"
+#include <algorithm>
 
-
-template<typename T>
-static void reg(World& w) {
-	w.registerComponent<T>();
-	w.registerComponentSerializer<T>();
-}
 
 void RegisterEngineComponents(World& w)
 {
-	reg<EngineTransform>(w);
-	reg<Renderable>(w);
-	reg<Renderable2D>(w);
-	reg<PrimitiveRenderable2D>(w);
-	reg<Collider2D>(w);
-	reg<BoxCollider>(w);
-	reg<MeshCollider>(w);
-	reg<RigidBody2D>(w);
-	reg<Animator2D>(w);
+	auto& r = ComponentRegistry();
+	std::sort(r.begin(), r.end(), [](auto& a, auto& b) { return a.hash < b.hash; });
+	for (auto& c : r) c.fn(w);
 }
 
 void ApplyComponentMethods(World& w, Entity e, Signature sig)

@@ -1,5 +1,6 @@
 #include "ModuleAPI.h"
 #include "EditScene.h"
+#include "Inspector.h"
 
 #include "raylib.h"
 #include "imgui.h"
@@ -184,7 +185,43 @@ static void ModuleDrawUI(void* p)
 			}
 		}
 		world->forEachEntity([&](Entity e) {
-			ImGui::Text("Entity %u", e);
+			char label[256];
+			snprintf(label, sizeof(label), "Entity: %u", e);
+			if (ImGui::Selectable(label, e == s->edit.currentSelection)) {
+				Entity prev = s->edit.currentSelection;
+				if (prev != e) {
+					if (prev != MAX_ENTITIES && world->hasComponent<Renderable>(prev))
+						world->getComponent<Renderable>(prev).color = s->edit.selectionOriginalColor;
+
+					s->edit.currentSelection = e;
+
+					if (world->hasComponent<Renderable>(e)) {
+						Renderable& r = world->getComponent<Renderable>(e);
+						s->edit.selectionOriginalColor = r.color;
+						r.color = ORANGE;
+					}
+				}
+			}
+		});
+	}
+	ImGui::End();
+
+	// INSPECTOR
+	ImGui::Begin("Inspector");
+	if (world && s->edit.currentSelection != MAX_ENTITIES) {
+		Entity sel = s->edit.currentSelection;
+		ImGui::Text("Entity %u", sel);
+		ImGui::Separator();
+
+		ImGuiInspector drawer;
+		world->forEachComponent(sel, [&](ComponentType id, const std::string& name) {
+			ImGui::PushID(id);
+			if (ImGui::CollapsingHeader(name.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+				if (!world->reflectComponent(id, sel, drawer)) {
+					ImGui::TextDisabled("No reflected properties");
+				}
+			}
+			ImGui::PopID();
 			});
 	}
 	ImGui::End();

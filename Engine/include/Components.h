@@ -12,13 +12,15 @@
 #include "AnimationManager.h"
 #include "Serializer.h"
 #include "TypeId.h"
+#include "ComponentRegistry.h"
 
 struct EngineTransform {
     ENGEN7_COMPONENT(EngineTransform)
-	Vector3 pos;
-	Vector3 rot;
-	Vector3 sca;
+    PROPERTY(Vector3, pos) {};
+    PROPERTY(Vector3, sca) {};
+    PROPERTY(Vector3, rot) {};
 };
+ENGEN7_REGISTER_COMPONENT(EngineTransform)
 
 // --------------------
 // Render Components
@@ -37,12 +39,14 @@ struct PrimitiveRenderable2D {
         struct { float radiusH, radiusV; } ellipse;
     };
 };
+ENGEN7_REGISTER_COMPONENT(PrimitiveRenderable2D)
 
 struct Renderable2D {
     ENGEN7_COMPONENT(Renderable2D)
     SpriteId spriteId;
     Color color;
 };
+ENGEN7_REGISTER_COMPONENT(Renderable2D)
 
 struct Animator2D {
     ENGEN7_COMPONENT(Animator2D)
@@ -53,6 +57,7 @@ struct Animator2D {
     bool finished = false;
     Color color = WHITE;
 };
+ENGEN7_REGISTER_COMPONENT(Animator2D)
 
 enum class RenderShape {Cube, Sphere, Cylinder, Capsule, Plane, Model, ModelWires};
 
@@ -73,6 +78,7 @@ struct Renderable {
         cube.width = cube.height = cube.length = 1.0f;
     }
 };
+ENGEN7_REGISTER_COMPONENT(Renderable)
 
 struct SkyDome {
     ENGEN7_COMPONENT(SkyDome)
@@ -90,22 +96,24 @@ enum RbType { Dynamic, Kinematic, Static };
 
 struct RigidBody2D {
     ENGEN7_COMPONENT(RigidBody2D)
-    RbType type;
-    float mass;
-    Vector2 velocity;
+    PROPERTY(RbType, type) {};
+    PROPERTY(float, mass) {};
+    PROPERTY(Vector2, velocity) {};
 };
+ENGEN7_REGISTER_COMPONENT(RigidBody2D)
 
 struct Collider2D {
     ENGEN7_COMPONENT(Collider2D)
-    Entity entityId;
-    Rectangle bounds;
-    Vector2 offset;
+    PROPERTY(Entity, entityId) {};
+    PROPERTY(Rectangle, bounds) {};
+    PROPERTY(Vector2, offset) {};
 };
+ENGEN7_REGISTER_COMPONENT(Collider2D)
 
 struct BoxCollider {
     ENGEN7_COMPONENT(BoxCollider)
-    Entity entityId;
-    BoundingBox bounds;
+    PROPERTY(Entity, entityId) {};
+    PROPERTY(BoundingBox, bounds) {};
     Vector3 halfExtents;
     Vector3 center;
     bool isColliding = false;
@@ -123,10 +131,11 @@ struct BoxCollider {
         };
     }
 };
+ENGEN7_REGISTER_COMPONENT(BoxCollider)
 
 struct MeshCollider {
     ENGEN7_COMPONENT(MeshCollider)
-    Entity entityId;
+    PROPERTY(Entity, entityId) {};
     bool isColliding = false;
     std::vector<Vector3> localVertices;
     std::vector<Vector3> vertices;
@@ -176,6 +185,7 @@ struct MeshCollider {
     }
 
 };
+ENGEN7_REGISTER_COMPONENT(MeshCollider)
 
 
 // ---------------------------------------------------------------

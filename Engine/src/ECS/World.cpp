@@ -34,6 +34,12 @@ void World::destroyAllEntities() {
     }
 }
 
+bool World::reflectComponent(ComponentType id, Entity e, FieldVisitor& v) {
+    if (!mSerializers[id].reflect) return false;
+    mSerializers[id].reflect(mSerializers[id].arrayPtr, e, v);
+    return true;
+}
+
 ResourceId World::loadModel(const char* path) {
 	return mResourceManager->loadModel(path);
 }
